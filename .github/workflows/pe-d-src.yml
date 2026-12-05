@@ -1,0 +1,19 @@
+name: PE D src
+on:
+  workflow_run:
+    workflows: ["PE CI PR"]
+    types: [completed]
+    branches: ['zz-pr-src']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: filter matched
+        env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "FILTER_MATCHED file=pe-d-src.yml filter=branches:['zz-pr-src']"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,conclusion,pull_requests,head_repository:.head_repository.full_name,repository:.repository.full_name,actor:.actor.login}'
