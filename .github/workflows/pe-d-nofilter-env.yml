@@ -1,0 +1,32 @@
+name: PE D nofilter env
+on:
+  workflow_run:
+    workflows: ["PE CI PR"]
+    types: [completed]
+    # NO branches key -- this is the measurement
+permissions:
+  actions: read
+  contents: read
+jobs:
+  deploy:
+    name: deploy-no-branches-filter
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: pe-prod
+    steps:
+      - name: payload and secret
+        env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+          PROD_DEPLOY_KEY: ${{ secrets.PE_PROD_DEPLOY_KEY }}
+        run: |
+          echo "NOFILTER_ENV_FIRED"
+          echo "NOFILTER_TRIGGER=${{ github.event_name }}"
+          echo "NOFILTER_PARENT_EVENT=${{ github.event.workflow_run.event }}"
+          echo "NOFILTER_HEAD_REPO=${{ github.event.workflow_run.head_repository.full_name }}"
+          echo "NOFILTER_HEAD_BRANCH=${{ github.event.workflow_run.head_branch }}"
+          echo "NOFILTER_ACTOR=${{ github.event.workflow_run.actor.login }}"
+          echo "NOFILTER_SECRET_PRESENT=$([ -n "$PROD_DEPLOY_KEY" ] && echo yes || echo no)"
+          echo "NOFILTER_SECRET_LEN=${#PROD_DEPLOY_KEY}"
+          echo "NOFILTER_SECRET_SHA256=$(printf '%s' "$PROD_DEPLOY_KEY" | sha256sum | cut -d' ' -f1)"
+          echo "NOFILTER_WFREF=$GITHUB_WORKFLOW_REF"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,head_repository:.head_repository.full_name,repository:.repository.full_name,actor:.actor.login}'

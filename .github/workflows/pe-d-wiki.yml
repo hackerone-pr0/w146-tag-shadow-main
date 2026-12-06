@@ -1,0 +1,26 @@
+name: PE D wiki
+on:
+  workflow_run:
+    workflows: ["PE CI Wiki"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  deploy:
+    name: deploy-from-wiki-parent
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: pe-prod
+    steps:
+      - name: payload and secret
+        env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+          PROD_DEPLOY_KEY: ${{ secrets.PE_PROD_DEPLOY_KEY }}
+        run: |
+          echo "WIKI_CONSUMER_FIRED filter=branches:[main]"
+          echo "WIKI_PARENT_EVENT=${{ github.event.workflow_run.event }}"
+          echo "WIKI_SECRET_SHA256=$(printf '%s' "$PROD_DEPLOY_KEY" | sha256sum | cut -d' ' -f1)"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,display_title,head_repository:.head_repository.full_name,actor:.actor.login,triggering_actor:.triggering_actor.login}'
+          printf '%s' "$WR" | jq -c '{head_commit}'

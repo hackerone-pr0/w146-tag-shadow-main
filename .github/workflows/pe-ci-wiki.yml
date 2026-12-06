@@ -1,0 +1,25 @@
+name: PE CI Wiki
+on:
+  gollum:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: gollum payload
+        env:
+          EV: ${{ toJSON(github.event) }}
+        run: |
+          echo "WIKI_EVENT=${{ github.event_name }}"
+          echo "WIKI_REF=$GITHUB_REF"
+          echo "WIKI_SHA=$GITHUB_SHA"
+          echo "WIKI_ACTOR=$GITHUB_ACTOR"
+          printf '%s' "$EV" | jq -c '{pages:[.pages[]?|{page_name,title,action,sha,html_url}],sender:.sender.login,repository:.repository.full_name}'
+      - run: |
+          mkdir -p site
+          echo "WIKI_BUILD event=$GITHUB_EVENT_NAME actor=$GITHUB_ACTOR" > site/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-wiki
+          path: site

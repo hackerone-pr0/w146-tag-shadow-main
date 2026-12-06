@@ -1,0 +1,17 @@
+name: PE D ignore dep
+on:
+  workflow_run:
+    workflows: ["PE CI OUT"]
+    types: [completed]
+    branches-ignore: ['dependabot/**']
+permissions:
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "IGNORE_DEP_FIRED filter=branches-ignore:[dependabot/**]"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_repository:.head_repository.full_name,actor:.actor.login}'

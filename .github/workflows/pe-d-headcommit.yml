@@ -1,0 +1,20 @@
+name: PE D headcommit
+on:
+  workflow_run:
+    workflows: ["PE CI OUT", "PE CI Wiki", "PE CI PR"]
+    types: [completed]
+permissions:
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "HEADCOMMIT_PROBE_FIRED"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,display_title,head_repository:.head_repository.full_name,actor:.actor.login}'
+          echo "--- head_commit ---"
+          printf '%s' "$WR" | jq -c '.head_commit'
+          echo "--- head_commit null? ---"
+          printf '%s' "$WR" | jq -r 'if .head_commit == null then "HEADCOMMIT=null" else "HEADCOMMIT=object keys=" + ([.head_commit|keys[]]|join(",")) end'

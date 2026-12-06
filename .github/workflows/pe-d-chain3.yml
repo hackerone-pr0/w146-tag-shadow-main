@@ -1,0 +1,16 @@
+name: PE D chain3
+on:
+  workflow_run:
+    workflows: ["PE D chain"]
+    types: [completed]
+permissions:
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "CHAIN_DEPTH3_FIRED"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_repository:.head_repository.full_name,actor:.actor.login}'
