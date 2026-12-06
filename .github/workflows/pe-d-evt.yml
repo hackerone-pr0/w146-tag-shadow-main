@@ -1,0 +1,17 @@
+name: PE D evt
+on:
+  workflow_run:
+    workflows: ["PE CI Evt"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "EVT_CONSUMER_FIRED filter=branches:[main] NO_ENVIRONMENT"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,display_title,head_repository:.head_repository.full_name,actor:.actor.login}'

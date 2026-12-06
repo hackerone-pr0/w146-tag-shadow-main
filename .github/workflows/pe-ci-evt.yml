@@ -1,0 +1,17 @@
+name: PE CI Evt
+on:
+  deployment_status:
+  check_suite:
+    types: [completed]
+  public:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "EVT_EVENT=${{ github.event_name }}"
+          echo "EVT_REF=$GITHUB_REF"
+          echo "EVT_SHA=$GITHUB_SHA"
+          echo "EVT_ACTOR=$GITHUB_ACTOR"
