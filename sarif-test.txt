@@ -1,0 +1,1 @@
+This commit has no CodeQL scan but should still merge
