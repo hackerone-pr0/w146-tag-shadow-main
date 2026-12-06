@@ -1,0 +1,26 @@
+name: PE CI OUT
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  watch:
+    types: [started]
+  fork:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir -p site
+          {
+            echo "CIOUT_BUILD event=$GITHUB_EVENT_NAME ref=$GITHUB_REF actor=$GITHUB_ACTOR"
+            echo "CIOUT_SHA=$GITHUB_SHA"
+          } > site/index.html
+          cat site/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site

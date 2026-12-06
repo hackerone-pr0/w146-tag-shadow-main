@@ -1,0 +1,29 @@
+name: PE Deploy OUT
+on:
+  workflow_run:
+    workflows: ["PE CI OUT"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  deploy:
+    name: deploy-branches-main-filter
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: pe-prod
+    steps:
+      - name: who triggered me
+        env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "OUT_FILTER_branches_main_MATCHED"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_sha,display_title,conclusion,head_repository:.head_repository.full_name,repository:.repository.full_name,actor:.actor.login,triggering_actor:.triggering_actor.login}'
+      - name: deploy to production
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PE_PROD_DEPLOY_KEY }}
+        run: |
+          echo "OUT_DEPLOY_FIRED env=pe-prod ref=$GITHUB_REF"
+          echo "OUT_KEY_PRESENT=$([ -n "$PROD_DEPLOY_KEY" ] && echo yes || echo no)"
+          echo "OUT_KEY_SHA256=$(printf '%s' "$PROD_DEPLOY_KEY" | sha256sum | cut -d' ' -f1)"
