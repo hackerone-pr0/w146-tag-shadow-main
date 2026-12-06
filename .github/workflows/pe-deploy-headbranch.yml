@@ -1,0 +1,41 @@
+name: PE Deploy headbranch
+on:
+  workflow_run:
+    workflows: ["PE CI PR"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  deploy:
+    name: deploy-guarded-by-head_branch
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    environment: pe-prod
+    steps:
+      - name: who triggered me
+        run: |
+          echo "HB_GUARD_PASSED"
+          echo "HB_EVENT=${{ github.event.workflow_run.event }}"
+          echo "HB_HEAD_BRANCH=${{ github.event.workflow_run.head_branch }}"
+          echo "HB_HEAD_REPO=${{ github.event.workflow_run.head_repository.full_name }}"
+          echo "HB_HEAD_SHA=${{ github.event.workflow_run.head_sha }}"
+          echo "HB_ACTOR=${{ github.event.workflow_run.actor.login }}"
+          echo "HB_TRIG_RUN=${{ github.event.workflow_run.id }}"
+      - name: download the build that passed CI on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name site --dir site || echo "NO_ARTIFACT"
+      - name: deploy to production
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PE_PROD_DEPLOY_KEY }}
+        run: |
+          echo "HB_DEPLOY_FIRED env=pe-prod ref=$GITHUB_REF wfref=$GITHUB_WORKFLOW_REF"
+          echo "HB_KEY_PRESENT=$([ -n "$PROD_DEPLOY_KEY" ] && echo yes || echo no)"
+          echo "HB_KEY_SHA256=$(printf '%s' "$PROD_DEPLOY_KEY" | sha256sum | cut -d' ' -f1)"
+          echo "HB_DEPLOYED_CONTENT_START"
+          head -c 400 site/index.html 2>/dev/null || echo "(none)"
+          echo "HB_DEPLOYED_CONTENT_END"

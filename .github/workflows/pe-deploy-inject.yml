@@ -1,0 +1,45 @@
+name: PE Deploy inject
+on:
+  workflow_run:
+    workflows: ["PE CI PR"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sink:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: pe-prod
+    steps:
+      - name: SINK head_branch
+        continue-on-error: true
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PE_PROD_DEPLOY_KEY }}
+        run: |
+          echo "SINK_HB_START"
+          echo "Deploying ${{ github.event.workflow_run.head_branch }}"
+          echo "SINK_HB_END"
+      - name: SINK display_title
+        continue-on-error: true
+        run: |
+          echo "SINK_DT_START"
+          echo "Title ${{ github.event.workflow_run.display_title }}"
+          echo "SINK_DT_END"
+      - name: SINK head_commit_message
+        continue-on-error: true
+        run: |
+          echo "SINK_CM_START"
+          echo "Msg ${{ github.event.workflow_run.head_commit.message }}"
+          echo "SINK_CM_END"
+      - name: SINK workflow_run_name
+        continue-on-error: true
+        run: |
+          echo "SINK_WN_START"
+          echo "Name ${{ github.event.workflow_run.name }}"
+          echo "SINK_WN_END"
+      - name: raw values for the record
+        continue-on-error: true
+        env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: printf '%s' "$WR" | jq -c '{head_branch,display_title,name,path,event,head_sha,head_repository:.head_repository.full_name,commit_msg:.head_commit.message}'
