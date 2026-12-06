@@ -1,0 +1,15 @@
+name: PE D ignore
+on:
+  workflow_run:
+    workflows: ["PE CI PR"]
+    types: [completed]
+    branches-ignore: ['zz-never-matches']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          echo "IGNORE_FILTER_FIRED"
+          printf '%s' "$WR" | jq -c '{id,name,event,head_branch,head_repository:.head_repository.full_name}'
